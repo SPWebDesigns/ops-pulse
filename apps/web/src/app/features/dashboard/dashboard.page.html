@@ -1,0 +1,110 @@
+<app-page-header title="Overview" subtitle="Store performance compared with the previous period">
+  <div
+    class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-white/10 dark:bg-ink-900"
+    role="group"
+    aria-label="Date range"
+  >
+    @for (r of ranges; track r) {
+      <button
+        class="rounded-md px-3 py-1 text-sm font-medium transition-colors"
+        [class]="
+          days() === r
+            ? 'bg-brand-600 text-white'
+            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+        "
+        [attr.aria-pressed]="days() === r"
+        (click)="days.set(r)"
+      >
+        {{ r }}d
+      </button>
+    }
+  </div>
+</app-page-header>
+
+@if (hasError()) {
+  <p class="card mb-6 border-rose-200 p-4 text-sm text-rose-700" role="alert">
+    Some data could not be loaded. Check that the API is running.
+  </p>
+}
+
+<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key metrics">
+  <app-kpi-card
+    label="Revenue"
+    [kpi]="overview.value()?.revenue"
+    [days]="days()"
+    [format]="fmt.money"
+  />
+  <app-kpi-card label="Orders" [kpi]="overview.value()?.orders" [days]="days()" />
+  <app-kpi-card
+    label="Avg. order value"
+    [kpi]="overview.value()?.averageOrderValue"
+    [days]="days()"
+    [format]="fmt.moneyPrecise"
+  />
+  <app-kpi-card label="New customers" [kpi]="overview.value()?.newCustomers" [days]="days()" />
+</section>
+
+<section class="mt-4 grid gap-4 xl:grid-cols-3">
+  <div class="card p-5 xl:col-span-2">
+    <div class="flex items-baseline justify-between">
+      <h2 class="card-title">Revenue</h2>
+      <span class="text-xs text-slate-400">Daily, excluding cancelled &amp; refunded</span>
+    </div>
+    <app-chart class="mt-4 h-72" label="Daily revenue chart" [config]="revenueConfig()" />
+  </div>
+  <div class="card p-5">
+    <h2 class="card-title">Sales by category</h2>
+    <app-chart class="mt-4 h-72" label="Revenue by category chart" [config]="categoryConfig()" />
+  </div>
+</section>
+
+<section class="mt-4 grid gap-4 xl:grid-cols-3">
+  <div class="card p-5">
+    <h2 class="card-title">Orders by status</h2>
+    <app-chart class="mt-4 h-64" label="Orders by status chart" [config]="statusConfig()" />
+  </div>
+  <div class="card overflow-hidden xl:col-span-2">
+    <div class="p-5 pb-3"><h2 class="card-title">Top products</h2></div>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th class="text-right">Units</th>
+          <th class="w-1/3">Revenue</th>
+          <th class="text-right">Stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of topProducts.value(); track p.id) {
+          <tr>
+            <td>
+              <p class="font-medium text-slate-900 dark:text-white">{{ p.name }}</p>
+              <p class="text-xs text-slate-500">{{ p.category }}</p>
+            </td>
+            <td class="tabular text-right">{{ fmt.int(p.units) }}</td>
+            <td>
+              <div class="flex items-center gap-3">
+                <div class="h-1.5 flex-1 rounded-full bg-slate-100 dark:bg-white/5">
+                  <div
+                    class="h-1.5 rounded-full bg-brand-500"
+                    [style.width.%]="(p.revenue / maxProductRevenue()) * 100"
+                  ></div>
+                </div>
+                <span class="tabular w-20 text-right text-xs">{{ fmt.money(p.revenue) }}</span>
+              </div>
+            </td>
+            <td class="tabular text-right" [class.text-rose-600]="p.stock <= 15">{{ p.stock }}</td>
+          </tr>
+        } @empty {
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <tr>
+              <td colspan="4">
+                <div class="h-5 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

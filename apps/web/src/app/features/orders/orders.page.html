@@ -1,0 +1,148 @@
+<app-page-header title="Orders" subtitle="Search, filter and move orders through fulfilment" />
+
+<div class="card overflow-hidden">
+  <div class="flex flex-wrap gap-3 border-b border-slate-200 p-4 dark:border-white/10">
+    <input
+      class="input max-w-xs"
+      type="search"
+      placeholder="Search by #, customer or email"
+      aria-label="Search orders"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <select
+      class="input w-auto"
+      aria-label="Filter by status"
+      [value]="status()"
+      (change)="status.set($any($event.target).value)"
+    >
+      <option value="">All statuses</option>
+      @for (s of statuses; track s) {
+        <option [value]="s" class="capitalize">{{ s }}</option>
+      }
+    </select>
+    @if (orders.isLoading()) {
+      <span class="self-center text-xs text-slate-400">Loading…</span>
+    }
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Order</th>
+          <th>Customer</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th class="text-right">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of orders.value()?.items; track o.id) {
+          <tr class="cursor-pointer" (click)="selectedId.set(o.id)" data-testid="order-row">
+            <td class="tabular font-medium text-slate-900 dark:text-white">#{{ o.number }}</td>
+            <td>
+              <p>{{ o.customer.name }}</p>
+              <p class="text-xs text-slate-500">{{ o.customer.email }}</p>
+            </td>
+            <td class="text-slate-500">{{ o.createdAt | date: 'MMM d, y · HH:mm' }}</td>
+            <td><app-status-badge [status]="o.status" /></td>
+            <td class="tabular text-right font-medium">{{ fmt.moneyPrecise(o.total) }}</td>
+          </tr>
+        } @empty {
+          @if (!orders.isLoading()) {
+            <tr>
+              <td colspan="5" class="py-10 text-center text-slate-500">
+                No orders match these filters.
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pagination [(page)]="page" [pageSize]="pageSize" [total]="orders.value()?.total ?? 0" />
+</div>
+
+@if (selectedId()) {
+  <div class="fixed inset-0 z-40 bg-black/30" (click)="selectedId.set(null)"></div>
+  <aside
+    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-white shadow-xl dark:bg-ink-900"
+    role="dialog"
+    aria-label="Order details"
+  >
+    @if (selected.value(); as order) {
+      <header
+        class="flex items-start justify-between border-b border-slate-200 p-5 dark:border-white/10"
+      >
+        <div>
+          <p class="text-xs text-slate-500">{{ order.createdAt | date: 'medium' }}</p>
+          <h2 class="tabular mt-0.5 text-lg font-semibold text-slate-900 dark:text-white">
+            Order #{{ order.number }}
+          </h2>
+          <div class="mt-2"><app-status-badge [status]="order.status" /></div>
+        </div>
+        <button class="btn-ghost" aria-label="Close" (click)="selectedId.set(null)">✕</button>
+      </header>
+      <div class="flex-1 space-y-6 overflow-y-auto p-5">
+        <section>
+          <h3 class="text-xs font-medium tracking-wide text-slate-500 uppercase">Customer</h3>
+          <p class="mt-2 font-medium">{{ order.customer.name }}</p>
+          <p class="text-sm text-slate-500">
+            {{ order.customer.email }} · {{ order.customer.country }}
+          </p>
+        </section>
+        <section>
+          <h3 class="text-xs font-medium tracking-wide text-slate-500 uppercase">Items</h3>
+          <ul class="mt-2 divide-y divide-slate-100 dark:divide-white/5">
+            @for (item of order.items; track item.id) {
+              <li class="flex justify-between gap-4 py-2 text-sm">
+                <span
+                  >{{ item.quantity }} × {{ item.product.name }}
+                  <span class="text-xs text-slate-400">{{ item.product.sku }}</span></span
+                >
+                <span class="tabular">{{ fmt.moneyPrecise(item.quantity * item.unitPrice) }}</span>
+              </li>
+            }
+          </ul>
+          <p
+            class="tabular mt-2 flex justify-between border-t border-slate-200 pt-2 font-semibold dark:border-white/10"
+          >
+            <span>Total</span><span>{{ fmt.moneyPrecise(order.total) }}</span>
+          </p>
+        </section>
+        @if (order.allowedTransitions.length) {
+          <section>
+            <h3 class="text-xs font-medium tracking-wide text-slate-500 uppercase">Actions</h3>
+            @if (canEdit()) {
+              <div class="mt-2 flex flex-wrap gap-2">
+                @for (next of order.allowedTransitions; track next) {
+                  <button
+                    [class]="
+                      next === 'cancelled' || next === 'refunded'
+                        ? 'btn-ghost border border-rose-200 text-rose-700'
+                        : 'btn-primary'
+                    "
+                    [disabled]="updating()"
+                    (click)="transition(order, next)"
+                  >
+                    {{ actionLabels[next] }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="mt-2 text-sm text-slate-500">
+                Your role is read-only. Ask a manager to update this order.
+              </p>
+            }
+            @if (updateError(); as err) {
+              <p class="mt-2 text-sm text-rose-600" role="alert">{{ err }}</p>
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      <div class="p-5 text-sm text-slate-500">Loading order…</div>
+    }
+  </aside>
+}

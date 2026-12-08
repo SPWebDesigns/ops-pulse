@@ -1,0 +1,15 @@
+{
+  "name": "ops-pulse",
+  "private": true,
+  "description": "Full-stack admin & analytics dashboard — Angular 22 + NestJS 12",
+  "scripts": {
+    "install:all": "npm ci --prefix apps/api && npm ci --prefix apps/web",
+    "dev:api": "npm run start:dev --prefix apps/api",
+    "dev:web": "npm start --prefix apps/web",
+    "test": "npm test --prefix apps/api && npm run test:e2e --prefix apps/api && npm test --prefix apps/web",
+    "e2e": "npm run e2e --prefix apps/web"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.angular/
+.pglite/
+test-results/
+playwright-report/
+*.log
+.env
+.env.local
+.DS_Store
+*.tsbuildinfo

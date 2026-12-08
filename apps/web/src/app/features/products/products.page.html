@@ -1,0 +1,108 @@
+<app-page-header title="Products" subtitle="Catalog, pricing and inventory levels" />
+
+<div class="card overflow-hidden">
+  <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-white/10">
+    <input
+      class="input max-w-xs"
+      type="search"
+      placeholder="Search name or SKU"
+      aria-label="Search products"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <select
+      class="input w-auto"
+      aria-label="Filter by category"
+      [value]="category()"
+      (change)="category.set($any($event.target).value)"
+    >
+      <option value="">All categories</option>
+      @for (c of categories.value(); track c) {
+        <option [value]="c">{{ c }}</option>
+      }
+    </select>
+    <label class="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        class="size-4 accent-brand-600"
+        [checked]="lowStock()"
+        (change)="lowStock.set($any($event.target).checked)"
+      />
+      Low stock only (≤ {{ lowStockThreshold }})
+    </label>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>SKU</th>
+          <th>Category</th>
+          <th class="text-right">Price</th>
+          <th class="text-right">Stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of products.value()?.items; track p.id) {
+          <tr>
+            <td class="font-medium text-slate-900 dark:text-white">{{ p.name }}</td>
+            <td class="font-mono text-xs text-slate-500">{{ p.sku }}</td>
+            <td>{{ p.category }}</td>
+            <td class="tabular text-right">{{ fmt.moneyPrecise(p.price) }}</td>
+            <td class="tabular text-right">
+              @if (editing()?.id === p.id) {
+                <form
+                  class="inline-flex items-center gap-1"
+                  (submit)="$event.preventDefault(); save()"
+                >
+                  <input
+                    class="input w-20 py-1 text-right"
+                    type="number"
+                    min="0"
+                    aria-label="Stock"
+                    [value]="editing()!.stock"
+                    (input)="editing.set({ id: p.id, stock: +$any($event.target).value })"
+                  />
+                  <button class="btn-primary px-2 py-1" type="submit">Save</button>
+                  <button class="btn-ghost px-2 py-1" type="button" (click)="editing.set(null)">
+                    ✕
+                  </button>
+                </form>
+              } @else {
+                <span class="inline-flex items-center gap-2">
+                  @if (p.stock <= lowStockThreshold) {
+                    <span
+                      class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-400/10 dark:text-rose-300"
+                      >Low</span
+                    >
+                  }
+                  {{ p.stock }}
+                  @if (canEdit()) {
+                    <button
+                      class="btn-ghost px-1.5 py-0.5 text-xs"
+                      [attr.aria-label]="'Edit stock for ' + p.name"
+                      (click)="startEdit(p)"
+                    >
+                      Edit
+                    </button>
+                  }
+                </span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!products.isLoading()) {
+            <tr>
+              <td colspan="5" class="py-10 text-center text-slate-500">No products found.</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (saveError(); as err) {
+    <p class="px-4 pt-3 text-sm text-rose-600" role="alert">{{ err }}</p>
+  }
+  <app-pagination [(page)]="page" [pageSize]="pageSize" [total]="products.value()?.total ?? 0" />
+</div>
