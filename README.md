@@ -1,5 +1,11 @@
 # OpsPulse
 
+[![CI](https://github.com/SPWebDesigns/ops-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/SPWebDesigns/ops-pulse/actions/workflows/ci.yml)
+![Angular](https://img.shields.io/badge/Angular-22-dd0031?logo=angular)
+![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?logo=nestjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 **Admin & analytics dashboard for an e-commerce operation.** Revenue, orders, inventory and customers in one place, with role-based access for the operations team.
 
 Built with **Angular 22** (signals, zoneless, signal forms, `httpResource`) and **NestJS 12** (Drizzle ORM, PostgreSQL), tested with **Vitest** and **Playwright**, and shipped with **Docker** and **GitHub Actions**.
